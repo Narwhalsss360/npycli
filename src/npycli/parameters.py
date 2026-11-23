@@ -115,7 +115,7 @@ CONTAINER_TYPES: tuple[type, ...] = list, tuple
 type BypassParse = str
 
 
-type CommandParameterType = type | TypeAliasType | GenericAlias
+type CommandParameterArgumentType = type | TypeAliasType | GenericAlias
 
 
 class CommandParameterAttributes:
@@ -190,13 +190,15 @@ class CommandParameter:
     kind: ParameterKind
     annotation: Any
     annotation_preview: str = field(default=DEFAULT_STR)
-    argument_types: tuple[CommandParameterType, ...] = field(default=DEFAULT_ARG_TYPES)
+    argument_types: tuple[CommandParameterArgumentType, ...] = field(
+        default=DEFAULT_ARG_TYPES
+    )
     default: Any = field(default_factory=lambda: CommandParameter.empty)
     default_preview: str = field(default=DEFAULT_STR)
     description: str = field(default=DEFAULT_STR)
     parse_hooks: ParseHooks | None = field(default=None)
     container_annotation: Any | None = field(default=None)
-    item_types: tuple[CommandParameterType, ...] | None = field(default=None)
+    item_types: tuple[CommandParameterArgumentType, ...] | None = field(default=None)
     _private_name: str | None = field(default=None)
 
     def __post_init__(self) -> None:
@@ -233,7 +235,7 @@ class CommandParameter:
         return CommandParameter.__mutable_attributes__[self].custom_attributes
 
     @property
-    def argument_type(self) -> CommandParameterType:
+    def argument_type(self) -> CommandParameterArgumentType:
         return self.argument_types[0]
 
     @property
@@ -255,7 +257,7 @@ class CommandParameter:
         return self
 
     @staticmethod
-    def type_name(t: CommandParameterType) -> str:
+    def type_name(t: CommandParameterArgumentType) -> str:
         if t == NoneType:
             return str(None)
         if get_origin(t) == Literal:
@@ -269,7 +271,9 @@ class CommandParameter:
         for i, t in enumerate(self.argument_types):
             out += CommandParameter.type_name(t)
             if t in CONTAINER_TYPES:
-                item_types: tuple[CommandParameterType, ...] | None = self.item_types
+                item_types: tuple[CommandParameterArgumentType, ...] | None = (
+                    self.item_types
+                )
                 assert item_types is not None
                 out += f"[{
                     ' | '.join(
@@ -326,7 +330,9 @@ class CommandParameter:
         for i, t in enumerate(self.argument_types):
             out += f"{tabstr}{tab_chars}{CommandParameter.type_name(t)}"
             if t in CONTAINER_TYPES:
-                item_types: tuple[CommandParameterType, ...] | None = self.item_types
+                item_types: tuple[CommandParameterArgumentType, ...] | None = (
+                    self.item_types
+                )
                 assert item_types is not None
                 out += f"[{
                     ' | '.join(
@@ -366,7 +372,7 @@ class CommandParameter:
 
 def container_annotation_item_types(
     container_annotation: Any,
-) -> tuple[CommandParameterType, ...] | None:
+) -> tuple[CommandParameterArgumentType, ...] | None:
     if container_annotation is None:
         return None
     if not (args := get_args(container_annotation)):
@@ -397,7 +403,7 @@ class CommandParameterBuilder:
 
     DEFAULT_STR: str = ""
     DEFAULT_NAMES: ClassVar[list[str]] = []
-    DEFAULT_ARG_TYPES: ClassVar[list[CommandParameterType]] = [str]
+    DEFAULT_ARG_TYPES: ClassVar[list[CommandParameterArgumentType]] = [str]
 
     def __init__(
         self,
@@ -416,7 +422,7 @@ class CommandParameterBuilder:
         self._parameter_kind: ParameterKind = kind
         self._parameter_annotation: Any = annotation
         self._parameter_annotation_preview: str = CommandParameterBuilder.DEFAULT_STR
-        self._parameter_argument_types: list[CommandParameterType] = (
+        self._parameter_argument_types: list[CommandParameterArgumentType] = (
             CommandParameterBuilder.DEFAULT_ARG_TYPES
         )
         self._parameter_default: Any = default
@@ -424,7 +430,7 @@ class CommandParameterBuilder:
         self._parameter_description: str = CommandParameterBuilder.DEFAULT_STR
         self._parameter_parse_hooks: ParseHooks | None = None
         self._parameter_container_annotation: Any | None = None
-        self._parameter_item_types: list[CommandParameterType] | None = None
+        self._parameter_item_types: list[CommandParameterArgumentType] | None = None
         self._custom_attributes: dict[str, Any] = {}
         self._private_name: str = name
 
@@ -528,7 +534,7 @@ class CommandParameterBuilder:
                 for item_type in self._parameter_item_types
             ):
                 raise TypeError(
-                    f"{container_annotation_item_types} is not supported as item types for containers, only {CommandParameterType}."
+                    f"{container_annotation_item_types} is not supported as item types for containers, only {CommandParameterArgumentType}."
                 )
             return
 
@@ -640,8 +646,8 @@ __all__ = [
     "AnnotationPreview",
     "BypassParse",
     "CommandParameter",
+    "CommandParameterArgumentType",
     "CommandParameterBuilder",
-    "CommandParameterType",
     "ContainerTypes",
     "CustomAttribute",
     "DefaultPreview",

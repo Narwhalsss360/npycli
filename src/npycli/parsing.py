@@ -9,12 +9,12 @@ from npycli.errors import MissingKeywordArgumentValueError, ParsingError
 from npycli.parameters import (
     CONTAINER_TYPES,
     CommandParameter,
-    CommandParameterType,
+    CommandParameterArgumentType,
     ContainerTypes,
     ParameterKind,
 )
 
-type Parsers = dict[CommandParameterType, Callable[[str], Any]]
+type Parsers = dict[CommandParameterArgumentType, Callable[[str], Any]]
 
 
 def create_literal_parser(
@@ -94,9 +94,9 @@ def parse_with_hooks(
             parameter_type in CONTAINER_TYPES
             and (item_types := parameter.item_types) is not None
         ):
-            inner_types: tuple[CommandParameterType, ...] = item_types
+            inner_types: tuple[CommandParameterArgumentType, ...] = item_types
         else:
-            inner_types: tuple[CommandParameterType, ...] = (parameter_type,)
+            inner_types: tuple[CommandParameterArgumentType, ...] = (parameter_type,)
 
         for ith_inner_type, inner_type in enumerate(inner_types):
             if isinstance(inner_type, type):
@@ -148,7 +148,7 @@ def parse_with_hooks(
         raise ParsingError(
             entry,
             f"Parse resolution exhausted: {entry} as {parameter.argument_types}.{f' Last error: {type(last_exception).__name__}: {last_exception.args}' if last_exception is not None else ''}",
-            last_exception=last_exception
+            last_exception=last_exception,
         )
 
     return post(parsed)
