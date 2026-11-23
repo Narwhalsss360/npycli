@@ -71,7 +71,7 @@ def default_err_parse_hook(_: str, exc: Exception) -> Any | Exception:
     return exc
 
 
-def parse_with_hooks(
+def parse_argument_value_with_hooks(
     parameter: CommandParameter,
     entry: str,
     parsers: Parsers,
@@ -154,7 +154,7 @@ def parse_with_hooks(
     return post(parsed)
 
 
-def add_to_container_type(
+def add_item_value_to_container_type_argument_value(
     container_type: type[ContainerTypes], current: ContainerTypes | None, parsed: Any
 ) -> ContainerTypes:
     if container_type is list:
@@ -394,12 +394,14 @@ class CommandParameterParser:
         entry: str = entries[i]
         if (container_type := context.keyword_parameter.container_type) is not None:
             context.keyword_arguments[context.keyword_parameter.private_name] = (
-                add_to_container_type(
+                add_item_value_to_container_type_argument_value(
                     container_type,
                     context.keyword_arguments.get(
                         context.keyword_parameter.private_name, None
                     ),
-                    parse_with_hooks(context.keyword_parameter, entry, self.parsers),
+                    parse_argument_value_with_hooks(
+                        context.keyword_parameter, entry, self.parsers
+                    ),
                 )
             )
         elif context.keyword_parameter.kind == ParameterKind.VAR_POSITIONAL:
@@ -409,11 +411,15 @@ class CommandParameterParser:
                     "Cannot provide variable positional argument before positional-only and positional-or-keyword parameters.",
                 )
             context.arguments.append(
-                parse_with_hooks(context.keyword_parameter, entry, self.parsers)
+                parse_argument_value_with_hooks(
+                    context.keyword_parameter, entry, self.parsers
+                )
             )
         else:
             context.keyword_arguments[context.keyword_parameter.private_name] = (
-                parse_with_hooks(context.keyword_parameter, entry, self.parsers)
+                parse_argument_value_with_hooks(
+                    context.keyword_parameter, entry, self.parsers
+                )
             )
 
         context.keyword_parameter = None
@@ -433,14 +439,18 @@ class CommandParameterParser:
         if (container_type := context.var_kwargs.container_type) is not None:
             if context.var_kwarg not in context.keyword_arguments:
                 context.keyword_arguments[context.var_kwarg] = container_type()
-            context.keyword_arguments[context.var_kwarg] = add_to_container_type(
-                container_type,
-                context.keyword_arguments[context.var_kwarg],
-                parse_with_hooks(context.var_kwargs, entry, self.parsers),
+            context.keyword_arguments[context.var_kwarg] = (
+                add_item_value_to_container_type_argument_value(
+                    container_type,
+                    context.keyword_arguments[context.var_kwarg],
+                    parse_argument_value_with_hooks(
+                        context.var_kwargs, entry, self.parsers
+                    ),
+                )
             )
         else:
-            context.keyword_arguments[context.var_kwarg] = parse_with_hooks(
-                context.var_kwargs, entry, self.parsers
+            context.keyword_arguments[context.var_kwarg] = (
+                parse_argument_value_with_hooks(context.var_kwargs, entry, self.parsers)
             )
         context.var_kwarg = None
 
@@ -533,7 +543,9 @@ class CommandParameterParser:
                 and len(context.arguments) > context.var_args_index
             ):
                 context.arguments.append(
-                    parse_with_hooks(context.var_args, entry, self.parsers)
+                    parse_argument_value_with_hooks(
+                        context.var_args, entry, self.parsers
+                    )
                 )
                 continue
 
@@ -562,7 +574,9 @@ class CommandParameterParser:
                 raise ParsingError(
                     context.arguments[len(parameters)], "Too many positional arguments"
                 )
-            context.arguments.append(parse_with_hooks(parameter, entry, self.parsers))
+            context.arguments.append(
+                parse_argument_value_with_hooks(parameter, entry, self.parsers)
+            )
 
         if context.keyword_parameter is not None:
             raise MissingKeywordArgumentValueError(
@@ -600,9 +614,9 @@ def parse_parameters(
 __all__ = [
     "CommandParameterParser",
     "Parsers",
-    "add_to_container_type",
+    "add_item_value_to_container_type_argument_value",
     "create_enum_parser",
     "create_literal_parser",
+    "parse_argument_value_with_hooks",
     "parse_parameters",
-    "parse_with_hooks",
 ]
