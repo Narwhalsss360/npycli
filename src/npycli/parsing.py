@@ -86,7 +86,7 @@ def parse_argument_value_with_hooks(
         post = parameter.parse_hooks.post or post
         err = parameter.parse_hooks.err or err
 
-    parsed: Any = CommandParameter.UNPARSED
+    parsed: Any = CommandParameterParser.UNPARSED
     entry = pre(entry)
     last_exception: Exception | None = None
     for ith_type, parameter_type in enumerate(parameter.argument_types):
@@ -141,10 +141,10 @@ def parse_argument_value_with_hooks(
                 parsed = handled
                 break
 
-        if parsed is not CommandParameter.UNPARSED:
+        if parsed is not CommandParameterParser.UNPARSED:
             break
 
-    if parsed is CommandParameter.UNPARSED:
+    if parsed is CommandParameterParser.UNPARSED:
         raise ParsingError(
             entry,
             f"Parse resolution exhausted: {entry} as {parameter.argument_types}.{f' Last error: {type(last_exception).__name__}: {last_exception.args}' if last_exception is not None else ''}",
@@ -181,6 +181,27 @@ class CommandParameterParser:
     The parse method takes in a Sequence of CommandParameters, and it's return value are (args, kwargs) tuple.
     """
 
+    class UnparsedSentinelType:
+        """A type that represents a sentinel type that a parameter parse may use to represent an unparsed value, and therefore, is unparsable."""
+
+        __slots__ = ()
+
+        def __repr__(self) -> str:
+            return "<Unparsed Value Sentinel>"
+
+        def __setattr__(self, name: str, value: Any):
+            raise AttributeError("This sentinel instance is immutable.")
+
+        def __delattr__(self, name: str):
+            raise AttributeError("This sentinel instances is immutable.")
+
+        def __copy__(self):
+            return self
+
+        def __deepcopy__(self, memo: Any):
+            return self
+
+    UNPARSED: ClassVar[UnparsedSentinelType] = UnparsedSentinelType()
     DEFAULT_KEYWORD_PREFIX: ClassVar[str] = "--"
     DEFAULT_CHAR_KEYWORD_PREFIX: ClassVar[str | None] = "-"
     DEFAULT_ARGUMENT_SEPARATOR: ClassVar[str] = DEFAULT_KEYWORD_PREFIX

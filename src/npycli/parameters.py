@@ -160,8 +160,6 @@ class CommandParameter:
     - item_types: tuple[CommandParameterType, ...] | None = field(default=None); The item types of the container, if any container is a valid argument type for this parameter
     - _private_name: str | None = field(default=None); the private name of the parameter, if an Alias(..., private=True), then the default name used when building is dropped, except for final parsed values.
 
-    the ClassVar UNPARSED is a sentinel object that represents a value that isn't parsed.
-
     Custom attributes may be added with add_custom_attribute(key: str, value: Any, overwrite: bool = False).
 
     Properties:
@@ -181,7 +179,6 @@ class CommandParameter:
         WeakKeyDictionary[CommandParameter, CommandParameterAttributes]
     ] = WeakKeyDictionary()
 
-    UNPARSED = object()
     DEFAULT_ARG_TYPES = (str,)
     DEFAULT_STR = ""
     empty = Parameter.empty
