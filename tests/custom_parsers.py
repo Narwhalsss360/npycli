@@ -43,7 +43,7 @@ if __name__ == "__main__":
         ],
         {
             NumEnum: create_enum_parser(NumEnum),
-            DecodedJSON: loads,
+            DecodedJSON: lambda entry, parameter, parsers: loads(entry),
             UserType: create_literal_parser(UserType),
         },
     )

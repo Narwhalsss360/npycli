@@ -7,7 +7,7 @@ from typing import Any, ClassVar, Self, TypeGuard, override
 from weakref import WeakKeyDictionary
 
 from npycli.parameters import CommandParameter
-from npycli.parsing import CommandParameterParser, Parsers
+from npycli.parsing import CommandParameterParser, ValueParsers
 
 from ..abc import command as abccommand
 from ..abc.command import (
@@ -84,14 +84,14 @@ class Command(abccommand.Command):
     async def exec_with(
         self,
         entries: Sequence[str],
-        parsers: Parsers | CommandParameterParser | None = None,
+        parsers: ValueParsers | CommandParameterParser | None = None,
     ) -> Any:
         return await self.async_exec_with(entries, parsers)
 
     async def __call__(
         self,
         args: Sequence[str] | None = None,
-        parsers: Parsers | CommandParameterParser | None = None,
+        parsers: ValueParsers | CommandParameterParser | None = None,
     ) -> Any:
         return await self.async_exec_with(args or (), parsers)
 

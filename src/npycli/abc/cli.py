@@ -26,7 +26,7 @@ from ..middleware import (
     sync,
     wrap_sync,
 )
-from ..parsing import CommandParameterParser, Parsers
+from ..parsing import CommandParameterParser, ValueParsers
 from .command import INVALID_COMMAND, Command
 
 type ReturnValueHandler = Callable[[Command, Any], Any]
@@ -458,7 +458,7 @@ class CLI(ABC):
             _: MiddlewareContext,
             command: Command,
             entries: Sequence[str],
-            parsers: Parsers | CommandParameterParser,
+            parsers: ValueParsers | CommandParameterParser,
         ) -> ExecutorMiddlewareResult:
             return ExecutorMiddlewareResult(
                 command, command.sync_exec_with(entries, parsers)
@@ -469,7 +469,7 @@ class CLI(ABC):
             _: MiddlewareContext,
             command: Command,
             entries: Sequence[str],
-            parsers: Parsers | CommandParameterParser,
+            parsers: ValueParsers | CommandParameterParser,
         ) -> ExecutorMiddlewareResult:
             return ExecutorMiddlewareResult(
                 command, await command.async_exec_with(entries, parsers)
@@ -503,7 +503,7 @@ class CLI(ABC):
                     context: MiddlewareContext,
                     command: Command,
                     entries: Sequence[str],
-                    parsers: Parsers | CommandParameterParser,
+                    parsers: ValueParsers | CommandParameterParser,
                 ) -> ExecutorMiddlewareResult:
                     previous_result: ExecutorMiddlewareResult = await wrap_sync(
                         first,
@@ -533,7 +533,7 @@ class CLI(ABC):
                     context: MiddlewareContext,
                     command: Command,
                     entries: Sequence[str],
-                    parsers: Parsers | CommandParameterParser,
+                    parsers: ValueParsers | CommandParameterParser,
                 ) -> ExecutorMiddlewareResult:
                     previous_result: ExecutorMiddlewareResult = sync(
                         first,
@@ -563,7 +563,7 @@ class CLI(ABC):
             self,
             command: Command,
             entries: Sequence[str],
-            parsers: Parsers | CommandParameterParser,
+            parsers: ValueParsers | CommandParameterParser,
         ) -> ExecutorMiddlewareResult:
             return sync(
                 self._executor_middleware_handler_info.handler,
@@ -577,7 +577,7 @@ class CLI(ABC):
             self,
             command: Command,
             entries: Sequence[str],
-            parsers: Parsers | CommandParameterParser,
+            parsers: ValueParsers | CommandParameterParser,
         ) -> ExecutorMiddlewareResult:
             return await wrap_sync(
                 self._executor_middleware_handler_info.handler,

@@ -14,7 +14,7 @@ from npycli.parameters import (
     CommandParameter,
     ParameterKind,
 )
-from npycli.parsing import CommandParameterParser, Parsers
+from npycli.parsing import CommandParameterParser, ValueParsers
 
 type ParameterExtractor = Callable[[Callable[..., Any]], tuple[CommandParameter, ...]]
 
@@ -241,7 +241,7 @@ class Command(ABC):
     def sync_exec_with(
         self,
         entries: Sequence[str],
-        parsers: Parsers | CommandParameterParser | None = None,
+        parsers: ValueParsers | CommandParameterParser | None = None,
     ) -> Any:
         """
         Execute this `Command` with specified arguments and parsers
@@ -280,7 +280,7 @@ class Command(ABC):
     async def async_exec_with(
         self,
         entries: Sequence[str],
-        parsers: Parsers | CommandParameterParser | None = None,
+        parsers: ValueParsers | CommandParameterParser | None = None,
     ) -> Any:
         parser: CommandParameterParser
         if parsers is None:

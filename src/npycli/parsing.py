@@ -14,12 +14,14 @@ from npycli.parameters import (
     ParameterKind,
 )
 
-type Parsers = dict[CommandParameterArgumentType, Callable[[str], Any]]
+type ValueParser = Callable[[str, CommandParameter, ValueParsers], Any]
+
+type ValueParsers = dict[CommandParameterArgumentType, ValueParser]
 
 
 def create_literal_parser(
     literal_type: TypeAliasType | UnionType,
-) -> Callable[[str], Any]:
+) -> ValueParser:
     """Create a parser which parses a string as either a one of str or int literals in the generic type alias of Literal"""
 
     if isinstance(literal_type, TypeAliasType):
@@ -31,7 +33,7 @@ def create_literal_parser(
     if not all(isinstance(t, (int, str)) for t in get_args(literal_type)):
         raise TypeError("Only supported arguments of 'Literal' are str and int.")
 
-    def parser(s: str) -> Any:
+    def parser(s: str, parameter: CommandParameter, value_parsers: ValueParsers) -> Any:
         for literal_value in get_args(literal_type):
             if isinstance(literal_value, str):
                 if s == literal_value:
@@ -45,12 +47,12 @@ def create_literal_parser(
     return parser
 
 
-def create_enum_parser[T](enum_type: type[T]) -> Callable[[str], T]:
+def create_enum_parser[T](enum_type: type[T]) -> ValueParser:
     """Creates a parser which parses a string into an enum, by either value, and if fails, key."""
 
     assert issubclass(enum_type, Enum)
 
-    def parser(s: str) -> T:
+    def parser(s: str, parameter: CommandParameter, parsers: ValueParsers) -> T:
         try:
             return enum_type(s)
         except ValueError:
@@ -63,8 +65,8 @@ def default_pre_parse_hook(s: str) -> str:
     return s
 
 
-def default_post_parse_hook(s: Any) -> Any:
-    return s
+def default_post_parse_hook(value: Any) -> Any:
+    return value
 
 
 def default_err_parse_hook(_: str, exc: Exception) -> Any | Exception:
@@ -74,7 +76,7 @@ def default_err_parse_hook(_: str, exc: Exception) -> Any | Exception:
 def parse_argument_value_with_hooks(
     parameter: CommandParameter,
     entry: str,
-    parsers: Parsers,
+    parsers: ValueParsers,
 ) -> Any:
     """Parse an entry to a CommandParameter argument using the specified parsers."""
 
@@ -99,17 +101,27 @@ def parse_argument_value_with_hooks(
             inner_types: tuple[CommandParameterArgumentType, ...] = (parameter_type,)
 
         for ith_inner_type, inner_type in enumerate(inner_types):
-            if isinstance(inner_type, type):
-                parser: Callable[..., Any] = parsers.get(inner_type, inner_type)
-                if parser is NoneType:
+            parser: ValueParser
+            if inner_type in parsers:
+                parser = parsers[inner_type]
+            elif isinstance(inner_type, type):
+                if inner_type is NoneType:
                     continue
-            elif inner_type in parsers:
-                parser: Callable[..., Any] = parsers[inner_type]
+
+                def init(
+                    entry: str,
+                    parameter: CommandParameter,
+                    parsers: ValueParsers,
+                    inner_type: type = inner_type,
+                ) -> Any:
+                    return inner_type(entry)
+
+                parser = init
             else:
                 continue
 
             try:
-                parsed = parser(entry)
+                parsed = parser(entry, parameter, parsers)
                 break
             except (ParsingError, TypeError, ValueError, RuntimeError) as exc:
                 last_exception = exc
@@ -228,7 +240,7 @@ class CommandParameterParser:
         self,
         keyword_prefix: str = DEFAULT_KEYWORD_PREFIX,
         argument_separator: str = DEFAULT_ARGUMENT_SEPARATOR,
-        parsers: Parsers | None = None,
+        value_parsers: ValueParsers | None = None,
         char_keyword_prefix: str | None = DEFAULT_CHAR_KEYWORD_PREFIX,
     ) -> None:
         if not keyword_prefix:
@@ -246,7 +258,7 @@ class CommandParameterParser:
         self.keyword_prefix: str = keyword_prefix
         self.char_keyword_prefix: str | None = char_keyword_prefix
         self.argument_separator: str = argument_separator
-        self.parsers: Parsers = parsers or {}
+        self.value_parsers: ValueParsers = value_parsers or {}
 
     def _validate_no_pending_value(
         self, context: CommandParameterParser.Context
@@ -421,7 +433,7 @@ class CommandParameterParser:
                         context.keyword_parameter.private_name, None
                     ),
                     parse_argument_value_with_hooks(
-                        context.keyword_parameter, entry, self.parsers
+                        context.keyword_parameter, entry, self.value_parsers
                     ),
                 )
             )
@@ -433,13 +445,13 @@ class CommandParameterParser:
                 )
             context.arguments.append(
                 parse_argument_value_with_hooks(
-                    context.keyword_parameter, entry, self.parsers
+                    context.keyword_parameter, entry, self.value_parsers
                 )
             )
         else:
             context.keyword_arguments[context.keyword_parameter.private_name] = (
                 parse_argument_value_with_hooks(
-                    context.keyword_parameter, entry, self.parsers
+                    context.keyword_parameter, entry, self.value_parsers
                 )
             )
 
@@ -465,13 +477,13 @@ class CommandParameterParser:
                     container_type,
                     context.keyword_arguments[context.var_kwarg],
                     parse_argument_value_with_hooks(
-                        context.var_kwargs, entry, self.parsers
+                        context.var_kwargs, entry, self.value_parsers
                     ),
                 )
             )
         else:
             context.keyword_arguments[context.var_kwarg] = (
-                parse_argument_value_with_hooks(context.var_kwargs, entry, self.parsers)
+                parse_argument_value_with_hooks(context.var_kwargs, entry, self.value_parsers)
             )
         context.var_kwarg = None
 
@@ -565,7 +577,7 @@ class CommandParameterParser:
             ):
                 context.arguments.append(
                     parse_argument_value_with_hooks(
-                        context.var_args, entry, self.parsers
+                        context.var_args, entry, self.value_parsers
                     )
                 )
                 continue
@@ -596,7 +608,7 @@ class CommandParameterParser:
                     context.arguments[len(parameters)], "Too many positional arguments"
                 )
             context.arguments.append(
-                parse_argument_value_with_hooks(parameter, entry, self.parsers)
+                parse_argument_value_with_hooks(parameter, entry, self.value_parsers)
             )
 
         if context.keyword_parameter is not None:
@@ -618,7 +630,7 @@ def parse_parameters(
     entries: Sequence[str],
     keyword_prefix: str,
     argument_separator: str,
-    parsers: Parsers,
+    parsers: ValueParsers,
     char_keyword_prefix: str
     | None = CommandParameterParser.DEFAULT_CHAR_KEYWORD_PREFIX,
 ) -> tuple[list[Any], dict[str, Any]]:
@@ -634,7 +646,8 @@ def parse_parameters(
 
 __all__ = [
     "CommandParameterParser",
-    "Parsers",
+    "ValueParser",
+    "ValueParsers",
     "add_item_value_to_container_type_argument_value",
     "create_enum_parser",
     "create_literal_parser",

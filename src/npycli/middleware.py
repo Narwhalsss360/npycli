@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from inspect import iscoroutinefunction
 from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple, Protocol, TypeGuard, cast
 
-from .parsing import CommandParameterParser, Parsers
+from .parsing import CommandParameterParser, ValueParsers
 
 if TYPE_CHECKING:
     from .abc.cli import CLI
@@ -81,7 +81,7 @@ type CommandExecutionInfoMiddlewareHandler = MiddlewareHandler[
 ]
 
 type ExecutorMiddlewareHandler = MiddlewareHandler[
-    [Command, Sequence[str], Parsers | CommandParameterParser],
+    [Command, Sequence[str], ValueParsers | CommandParameterParser],
     OptionallyAwaitable[ExecutorMiddlewareResult],
 ]
 
@@ -145,7 +145,7 @@ class CommandExecutionInfoHandlerInfo(
 @dataclass
 class ExecutorMiddlewareHandlerInfo(
     HandlerInfo[
-        ["Command", Sequence[str], Parsers | CommandParameterParser],
+        ["Command", Sequence[str], ValueParsers | CommandParameterParser],
         OptionallyAwaitable[ExecutorMiddlewareResult],
     ]
 ):

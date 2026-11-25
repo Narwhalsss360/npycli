@@ -25,7 +25,7 @@ class UserError(CLIError):
 
 
 type ErrorLevel = Literal["low", "high"]
-cli.parser.parsers[ErrorLevel] = create_literal_parser(ErrorLevel)
+cli.parser.value_parsers[ErrorLevel] = create_literal_parser(ErrorLevel)
 
 
 @cli.cmd("do-async-operation")

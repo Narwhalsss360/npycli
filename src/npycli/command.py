@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from typing import Any, Self, TypeGuard, override
 
 from npycli.parameters import CommandParameter
-from npycli.parsing import CommandParameterParser, Parsers
+from npycli.parsing import CommandParameterParser, ValueParsers
 
 from .abc import command as abccommand
 from .abc.command import (
@@ -64,14 +64,14 @@ class Command(abccommand.Command):
     def exec_with(
         self,
         entries: Sequence[str],
-        parsers: Parsers | CommandParameterParser | None = None,
+        parsers: ValueParsers | CommandParameterParser | None = None,
     ) -> Any:
         return self.sync_exec_with(entries, parsers)
 
     def __call__(
         self,
         args: Sequence[str] | None = None,
-        parsers: Parsers | CommandParameterParser | None = None,
+        parsers: ValueParsers | CommandParameterParser | None = None,
     ) -> Any:
         return self.sync_exec_with(args or (), parsers)
 

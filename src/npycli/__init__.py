@@ -21,7 +21,7 @@ from .parameters import (
     ParameterKind,
     ParseHooks,
 )
-from .parsing import CommandParameterParser, Parsers, parse_parameters
+from .parsing import CommandParameterParser, ValueParser, ValueParsers, parse_parameters
 
 __all__ = [
     "CLI",
@@ -40,9 +40,10 @@ __all__ = [
     "MissingKeywordArgumentValueError",
     "ParameterKind",
     "ParseHooks",
-    "Parsers",
     "ParsingError",
     "TooManyArgumentsError",
+    "ValueParser",
+    "ValueParsers",
     "abc",
     "ansi",
     "cli",
