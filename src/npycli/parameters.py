@@ -259,6 +259,8 @@ class CommandParameter:
             return str(None)
         if get_origin(t) == Literal:
             return f"Literal[{', '.join(repr(arg) for arg in get_args(t))}]"
+        if isinstance(t, GenericAlias):
+            return f"{get_origin(t)}[{', '.join(CommandParameter.type_name(arg) if isinstance(arg, (type, TypeAliasType, GenericAlias)) else str(arg) for arg in get_args(t))}]"
         return t.__name__
 
     def annotation_preview_fallback(self) -> str:
