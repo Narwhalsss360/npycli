@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from enum import Enum
-from types import NoneType, UnionType
+from types import GenericAlias, NoneType, UnionType
 from typing import Any, ClassVar, Literal, TypeAliasType, get_args, get_origin
 
 from npycli.errors import MissingKeywordArgumentValueError, ParsingError
@@ -14,7 +14,9 @@ from npycli.parameters import (
     ParameterKind,
 )
 
-type ValueParser = Callable[[str, CommandParameter, ValueParsers], Any]
+type ValueParser = Callable[
+    [str, CommandParameterArgumentType, CommandParameter, ValueParsers], Any
+]
 
 type ValueParsers = dict[CommandParameterArgumentType, ValueParser]
 
@@ -33,7 +35,12 @@ def create_literal_parser(
     if not all(isinstance(t, (int, str)) for t in get_args(literal_type)):
         raise TypeError("Only supported arguments of 'Literal' are str and int.")
 
-    def parser(s: str, parameter: CommandParameter, value_parsers: ValueParsers) -> Any:
+    def parser(
+        s: str,
+        argument_type: CommandParameterArgumentType,
+        parameter: CommandParameter,
+        value_parsers: ValueParsers,
+    ) -> Any:
         for literal_value in get_args(literal_type):
             if isinstance(literal_value, str):
                 if s == literal_value:
@@ -52,7 +59,12 @@ def create_enum_parser[T](enum_type: type[T]) -> ValueParser:
 
     assert issubclass(enum_type, Enum)
 
-    def parser(s: str, parameter: CommandParameter, parsers: ValueParsers) -> T:
+    def parser(
+        s: str,
+        argument_type: CommandParameterArgumentType,
+        parameter: CommandParameter,
+        parsers: ValueParsers,
+    ) -> T:
         try:
             return enum_type(s)
         except ValueError:
@@ -76,7 +88,7 @@ def default_err_parse_hook(_: str, exc: Exception) -> Any | Exception:
 def parse_argument_value_with_hooks(
     parameter: CommandParameter,
     entry: str,
-    parsers: ValueParsers,
+    value_parsers: ValueParsers,
 ) -> Any:
     """Parse an entry to a CommandParameter argument using the specified parsers."""
 
@@ -102,14 +114,22 @@ def parse_argument_value_with_hooks(
 
         for ith_inner_type, inner_type in enumerate(inner_types):
             parser: ValueParser
-            if inner_type in parsers:
-                parser = parsers[inner_type]
-            elif isinstance(inner_type, type):
+            if inner_type in value_parsers:
+                parser = value_parsers[inner_type]
+            elif isinstance(inner_type, (TypeAliasType, GenericAlias)):
+                if inner_type in value_parsers:
+                    parser = value_parsers[inner_type]
+                elif (origin := get_origin(inner_type)) and origin in value_parsers:
+                    parser = value_parsers[origin]
+                else:
+                    continue
+            else:
                 if inner_type is NoneType:
                     continue
 
                 def init(
                     entry: str,
+                    argument_type: CommandParameterArgumentType,
                     parameter: CommandParameter,
                     parsers: ValueParsers,
                     inner_type: type = inner_type,
@@ -117,11 +137,9 @@ def parse_argument_value_with_hooks(
                     return inner_type(entry)
 
                 parser = init
-            else:
-                continue
 
             try:
-                parsed = parser(entry, parameter, parsers)
+                parsed = parser(entry, inner_type, parameter, value_parsers)
                 break
             except (ParsingError, TypeError, ValueError, RuntimeError) as exc:
                 last_exception = exc
@@ -483,7 +501,9 @@ class CommandParameterParser:
             )
         else:
             context.keyword_arguments[context.var_kwarg] = (
-                parse_argument_value_with_hooks(context.var_kwargs, entry, self.value_parsers)
+                parse_argument_value_with_hooks(
+                    context.var_kwargs, entry, self.value_parsers
+                )
             )
         context.var_kwarg = None
 

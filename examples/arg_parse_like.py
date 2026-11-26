@@ -7,12 +7,15 @@ from types import NoneType
 from typing import Annotated, cast
 
 from npycli import Command, CommandParameter, CommandParameterParser, ParameterKind
-from npycli.parameters import Alias, Description
+from npycli.parameters import Alias, CommandParameterArgumentType, Description
 from npycli.parsing import ValueParsers
 
 
 def unix_timestamp_to_datetime_parser(
-    s: str, parameter: CommandParameter, parsers: ValueParsers
+    s: str,
+    argument_type: CommandParameterArgumentType,
+    parameter: CommandParameter,
+    parsers: ValueParsers,
 ) -> datetime:
     return datetime.fromtimestamp(float(s))
 
