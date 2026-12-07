@@ -479,6 +479,7 @@ class CommandParameterBuilder:
                 )
             self._custom_attributes[annotation.key] = annotation.value
         else:
+            return #  This return allows other `Annotated[...]` arguments which are unrelated to CommandParameter, or CommandParameterBuilder
             raise TypeError(f"{annotation} is unsupported")
 
     def _next_annotation(self, annotation: Any) -> None:
