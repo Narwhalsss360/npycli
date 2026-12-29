@@ -530,11 +530,11 @@ class CommandParameterBuilder:
             )
 
             if not all(
-                isinstance(item_type, (type, TypeAliasType))
+                isinstance(item_type, (type, TypeAliasType, GenericAlias))
                 for item_type in self._parameter_item_types
             ):
                 raise TypeError(
-                    f"{container_annotation_item_types} is not supported as item types for containers, only {CommandParameterArgumentType}."
+                    f"{self._parameter_item_types} is not supported as item types for containers, only {CommandParameterArgumentType}."
                 )
             return
 
@@ -545,10 +545,7 @@ class CommandParameterBuilder:
         if isinstance(annotation, UnionType) or get_origin(annotation) == Union:
             args = get_args(annotation)
             for arg in args:
-                if (
-                    not isinstance(arg, (type, TypeAliasType))
-                    and get_origin(arg) not in CONTAINER_TYPES
-                ):
+                if (not isinstance(arg, (type, TypeAliasType, GenericAlias))):
                     continue
                 self._appending_mode = True
                 self._next_annotation(arg)
