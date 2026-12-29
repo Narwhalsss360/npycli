@@ -180,18 +180,42 @@ def io_function_context[**P, R]() -> Callable[[Callable[P, R]], Callable[P, R]]:
 type CustomLiteralString = Literal["json", "yaml", "text"]
 
 
+type BoundedNumber[LowerBound: int | float, UpperBound: int | float] = float
+
+
+def bounded_number_value_parser(entry: str, argument_type: CommandParameterArgumentType, parameter: CommandParameter, value_parsers: ValueParsers) -> float:
+    if get_origin(argument_type) is not BoundedNumber:
+        raise TypeError(
+            f"Cannot use {bounded_number_value_parser} for {argument_type}; origin is not {BoundedNumber}."
+        )
+
+    if (
+        len(args := get_args(argument_type)) != 2
+        or get_origin(args[0]) is not Literal
+        or not isinstance(lower := get_args(args[0])[0], (int, float))
+        or get_origin(args[1]) is not Literal
+        or not isinstance(upper := get_args(args[1])[0], (int, float))
+    ):
+        raise TypeError(
+            f"Invalid use of {BoundedNumber}, the 2 arguments must be the lower and upper bound Literals."
+        )
+
+    return min(max(lower, float(entry)), upper)
+
+
 @io_function_context()
 def func(
     x: Identity[int],
     y: Identity[Identity[Identity[int | str]]],
     level: Identity[LevelEnum],
     permission: FlagParse[Permission],
+    bounded: BoundedNumber[Literal[1], Literal[2]],
     literal_string: CustomLiteralString,
     readfile: FileArgument[ReadMode, UTF8Encoding],
     outfile: FileArgument[WriteMode, UTF8Encoding],
 ) -> str:
     outfile.write(readfile.read())
-    return f"{x}; {y}; {level}; {permission}; {literal_string};\n{readfile.read()};\n{outfile.name=};"
+    return f"{x}; {y}; {level}; {permission}; {bounded}; {literal_string};\n{readfile.read()};\n{outfile.name=};"
 
 
 def main() -> None:
@@ -199,13 +223,14 @@ def main() -> None:
     print(command)
     print(
         command(
-            ("1", "a", "second", "write", "text", "README.md", "README.gitignore.md"),
+            ("1", "a", "second", "write", "2.5", "text", "README.md", "README.gitignore.md"),
             {
                 Identity: identity_value_parser,
                 LevelEnum: create_enum_parser(LevelEnum),
                 FlagParse: flag_value_parser,
                 FileArgument: file_argument_parser,
                 CustomLiteralString: create_literal_parser(CustomLiteralString),
+                BoundedNumber: bounded_number_value_parser
             },
         )
     )
